@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Galerie Absolue - 1000 Images</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #0f111a;
+            color: #ffffff;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: #00f2fe;
+        }
+
+        .subtitle {
+            color: #8a8f98;
+            margin-top: 5px;
+        }
+
+        /* Barre de navigation des 20 thèmes */
+        .theme-menu {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            max-width: 1200px;
+            margin: 0 auto 40px auto;
+            padding: 12px;
+            background: #161b22;
+            border-radius: 12px;
+            border: 1px solid #30363d;
+        }
+
+        .theme-btn {
+            background: #21262d;
+            color: #c9d1d9;
+            border: 1px solid #30363d;
+            padding: 10px 18px;
+            font-size: 0.9rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-transform: capitalize;
+        }
+
+        .theme-btn:hover {
+            background: #30363d;
+            color: #ffffff;
+        }
+
+        .theme-btn.active {
+            background: linear-gradient(45deg, #00f2fe, #4facfe);
+            color: #0f111a;
+            font-weight: bold;
+            border-color: transparent;
+            box-shadow: 0 4px 12px rgba(0, 242, 254, 0.3);
+        }
+
+        /* Grille d'images (50 par thème) */
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 20px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .card {
+            background: #161b22;
+            border-radius: 10px;
+            overflow: hidden;
+            position: relative;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.5);
+            border: 1px solid #30363d;
+            transition: transform 0.3s ease, border-color 0.3s ease;
+            aspect-ratio: 5 / 4;
+        }
+
+        .card img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            transition: transform 0.4s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            border-color: #00f2fe;
+        }
+
+        .card:hover img {
+            transform: scale(1.06);
+        }
+
+        .card span {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(transparent, rgba(15, 17, 26, 0.95));
+            color: #ffffff;
+            padding: 15px 10px 10px 10px;
+            font-size: 0.95rem;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Médiathèque des 1000 Merveilles</h1>
+        <p class="subtitle">Cliquez sur un thème pour charger instantanément ses 50 images</p>
+    </header>
+
+    <!-- Zone des 20 boutons générés par le script -->
+    <nav class="theme-menu" id="themeMenu"></nav>
+
+    <!-- Zone d'affichage de la grille -->
+    <main class="gallery-container">
+        <div class="gallery-grid" id="galleryGrid"></div>
+    </main>
+
+    <script>
+        // Configuration mathématique des 20 thèmes utilisant des banques d'images Picsum stables
+        const themes = [
+            { id: "foret", fr: "Forêt & Bois", start: 10 },
+            { id: "montagne", fr: "Montagnes", start: 60 },
+            { id: "ocean", fr: "Océans & Plages", start: 110 },
+            { id: "cascade", fr: "Cascades & Rivières", start: 160 },
+            { id: "desert", fr: "Déserts Arides", start: 210 },
+            { id: "jungle", fr: "Jungle & Tropiques", start: 260 },
+            { id: "lac", fr: "Lacs & Miroirs", start: 310 },
+            { id: "sunset", fr: "Couchers de soleil", start: 360 },
+            { id: "espace", fr: "Espace & Cosmos", start: 410 },
+            { id: "volcan", fr: "Volcans & Magma", start: 460 },
+            { id: "animaux", fr: "Animaux & Faune", start: 510 },
+            { id: "cyber", fr: "Futur & Cyber", start: 560 },
+            { id: "architecture", fr: "Architecture", start: 610 },
+            { id: "technologie", fr: "Technologie", start: 660 },
+            { id: "route", fr: "Routes & Horizon", start: 710 },
+            { id: "galaxies", fr: "Nébuleuses", start: 760 },
+            { id: "fleurs", fr: "Fleurs & Plantes", start: 810 },
+            { id: "glace", fr: "Glaciers & Banquises", start: 860 },
+            { id: "ville", fr: "Mégalopoles", start: 910 },
+            { id: "robot", fr: "Robotique", start: 960 }
+        ];
+
+        const IMAGES_PER_THEME = 50;
+        const menuContainer = document.getElementById('themeMenu');
+        const galleryGrid = document.getElementById('galleryGrid');
+
+        // Génération automatique des boutons
+        function generateMenu() {
+            themes.forEach((theme, index) => {
+                const button = document.createElement('button');
+                button.textContent = theme.fr;
+                button.classList.add('theme-btn');
+                if (index === 0) button.classList.add('active');
+                
+                // L'événement au clic de l'utilisateur détruit le blocage de sécurité local du navigateur
+                button.addEventListener('click', () => {
+                    document.querySelectorAll('.theme-btn').forEach(btn => btn.classList.remove('active'));
+                    button.classList.add('active');
+                    loadGallery(theme);
+                });
+                
+                menuContainer.appendChild(button);
+            });
+        }
+
+        // Injection des 50 images à la demande
+        function loadGallery(theme) {
+            galleryGrid.innerHTML = ""; // Vide l'écran pour charger les 50 nouvelles images
+
+            for (let i = 0; i < IMAGES_PER_THEME; i++) {
+                const card = document.createElement('div');
+                card.classList.add('card');
+
+                const img = document.createElement('img');
+                // ID d'image fixe et sécurisé calculé pour chaque emplacement
+                const imageId = theme.start + i;
+                
+                img.src = `https://picsum.photos{imageId}/500/400`;
+                img.alt = `${theme.fr} - Photo ${i + 1}`;
+                
+                // Lazy loading pour éviter que l'ordinateur ne rame en téléchargeant tout d'un coup
+                img.loading = "lazy"; 
+
+                const span = document.createElement('span');
+                span.textContent = `${theme.fr} #${i + 1}`;
+
+                card.appendChild(img);
+                card.appendChild(span);
+                galleryGrid.appendChild(card);
+            }
+        }
+
+        // Lancement initial
+        generateMenu();
+        loadGallery(themes[0]); // Force l'activation du premier thème au démarrage
+    </script>
+</body>
+</html>
